@@ -6,9 +6,11 @@ A minimal proof of concept for previewing asset load, version update, and unload
 
 ## Why this exists
 
-This PoC came out of work on a production VFX studio Maya asset manager. That tool loaded assets, updated them to a specific version, released them, and unloaded them. A coworker had built the original system. Asset state and the operations that mutated it lived together inside stateful OOP classes, so it was hard to determine *what* was going to happen, and *how* it would happen, before the scene changed.
+From the artist's side, intent is small: get a specific version, remove a version, or release a new version. Syncing missing files and surfacing newer versions belong beneath that boundary. A DCC scene and the studio cloud DB are two state stores with different version roles, like an upstream package registry or GitHub repo that holds every published version versus a downstream project that pins specific ones. The asset manager's core job is per-asset version reconciliation between the cloud DB and the current scene.
 
-The original studio repository cannot be shown next to this demo. `AssetPackage` therefore copies that hierarchy in simplified form: one root asset and a set of typed child assets. The point of the PoC is the simplification itself — compute and preview the next operations first, execute them second.
+This PoC came out of work on a production VFX studio Maya asset manager that loaded assets, updated them to a specific version, released them, and unloaded them. A coworker had built the original system with asset state and operations bundled inside stateful OOP classes, which made it hard to determine *what* was going to happen, and *how*, before the scene changed.
+
+The original studio repository cannot be shown next to this demo. `AssetPackage` copies that hierarchy in simplified form: one root asset and typed children. The PoC isolates the reconciliation step: compute and preview the next operations, then execute.
 
 ## Before and after
 
