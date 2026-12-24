@@ -30,6 +30,25 @@ The original studio repository cannot be shown next to this demo. `AssetPackage`
 
 `model.py` only computes commands. Execution lives in `version_table.py`, and in this PoC it is simulated: create assigns a fake hub name such as `camera_asset_cam_v1_node`.
 
+## What this decoupling unlocks
+
+The planner emits plain data (`create`, `update`, `remove`, `still`). It does not know how or where those commands run, so execution is pluggable: a UI, a subprocess, an async worker, or an event-driven orchestrator can consume the same plan. The asset model stays unaware of external tools.
+
+In the original coupled Maya asset manager, Load mixed that decision with a separate sync-tool project. If an asset's dependencies were missing locally, the click path was roughly:
+
+```python
+if asset.dependencies.are_not_synced():
+    launch_sync_tool_subprocess()
+else:
+    load(asset)
+```
+
+Artists then sat in a two-step loop: click Load, the sync window opened, they finished syncing by hand, then clicked Load again.
+
+With command emission, the core stays free of Maya and of the sync tool. An outer executor can resolve dependencies, run a background or subprocess sync, wait for the completion event, then dispatch Load onto the DCC main thread. The same commands can also feed a headless batch runner.
+
+This repository is a minimal PoC of the command-emission boundary itself. Dependency syncing and subprocess orchestration are production uses of that boundary; they are not implemented here.
+
 ## Model
 
 ### `TrackedAsset`
