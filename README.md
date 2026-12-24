@@ -2,7 +2,7 @@
 
 A minimal proof of concept for previewing asset load, version update, and unload as commands, then applying those commands as a separate step.
 
-`model.py` records current scene state and a desired version, then emits the operations that would run. `version_table.py` is a small PySide6 viewer: **Preview** prints that plan, **Execute** applies it to an in-memory stand-in for the scene.
+`model.py` records current scene state and a desired version, then emits the operations that would run. `version_table.py` is UI logic: **Preview** prints that plan. In this standalone PoC, **Execute** stubs apply against an in-memory stand-in for the scene.
 
 ## Why this exists
 
@@ -22,19 +22,19 @@ The original studio repository cannot be shown next to this demo. `AssetPackage`
 |---|---|---|
 | State | Mixed with load / update / release / unload methods | Scene fields (`current_version`, `hub_set_name`) stay distinct from intent (`new_version`) |
 | Preview | Implicit in method side effects | `Preview` calls `generate_commands()` and prints the plan |
-| Execute | The same objects mutate the scene | `Execute` rebuilds packages from the already computed commands |
+| Execute | The same objects mutate the scene | A separate executor applies the already computed commands |
 
 ## Data flow
 
 1. Dropdowns in the UI call `TrackedAsset.set_version()`. That writes intent only.
 2. **Preview** calls `model.generate_commands(packages)` and displays the result. `current_version` and `hub_set_name` stay unchanged.
-3. **Execute** calls `create_updated_package()` for each package, rebuilds the table from the new scene state, and clears the command pane.
+3. **Execute** in this PoC calls the inline stub `create_updated_package()` for each package, rebuilds the table, and clears the command pane.
 
-`model.py` only computes commands. Execution lives in `version_table.py`, and in this PoC it is simulated: create assigns a fake hub name such as `camera_asset_cam_v1_node`.
+`model.py` only computes commands. `version_table.py` is meant to be UI logic only. In production, command execution belongs in a separate DCC-specific executor/adapter (Maya, Blender, and so on). For this standalone PoC's simplicity, execution is stubbed inline in `version_table.py` — create assigns a fake hub name such as `camera_asset_cam_v1_node` — instead of wiring a real DCC backend.
 
 ## What this decoupling unlocks
 
-The planner emits plain data (`create`, `update`, `remove`, `still`). It does not know how or where those commands run, so execution is pluggable: a UI, a subprocess, an async worker, or an event-driven orchestrator can consume the same plan. The asset model stays unaware of external tools.
+The planner emits plain data (`create`, `update`, `remove`, `still`). It does not know how or where those commands run, so execution is pluggable: a DCC executor, a subprocess, an async worker, or an event-driven orchestrator can consume the same plan. The asset model stays unaware of external tools.
 
 In the original coupled Maya asset manager, Load mixed that decision with a separate sync-tool project. If an asset's dependencies were missing locally, the click path was roughly:
 
@@ -120,7 +120,7 @@ On execute, a root change rebuilds that package and resets its children to unloa
 | Path | Role |
 |---|---|
 | `model.py` | `TrackedAsset`, `AssetPackage`, `generate_commands` — compute only |
-| `version_table.py` | PySide6 Asset Manager: preview and simulated execute |
+| `version_table.py` | PySide6 UI: preview, plus a PoC-only inline execute stub |
 | `test_model.py` | Command generation for assets and packages |
 | `test_version_table.py` | Package rebuild after a root create |
 | `requirements.txt` | `PySide6==6.5.0` |
